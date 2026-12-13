@@ -156,7 +156,7 @@ jobs:
         gh api "$endpoint" >release.json
         # GitHub can report its temporary untagged-* identifier for a draft.
         jq '{id,name,tag_name,draft,target_commitish}' release.json
-        jq -e '.id == 467798301 and .draft == true and .name == "NAM On Steroids v2.3.5" and (.tag_name == "v2.3.5" or .tag_name == "untagged-82e6f7d6efab171b294a")' release.json
+        jq -e '.id == 467798301 and .draft == true and .name == "NAM On Steroids v2.3.5" and (.tag_name == "v2.3.5" or (.tag_name | startswith("untagged-")))' release.json
         old_target=$(jq -er '.target_commitish' release.json)
         git merge-base --is-ancestor "$old_target" "$GITHUB_SHA"
         # Require one archive for each successful platform before touching the draft.
