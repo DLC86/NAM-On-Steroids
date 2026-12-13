@@ -27,7 +27,7 @@ env:
 jobs:
   build:
     # The push fixing the upload reuses the already validated 2.3.5 archives.
-    if: ${{ !inputs.source_run_id && !(github.event.before == 'cc4e3d5a680cff48f64ea44983cca8b2a405ec1a') }}
+    if: ${{ !inputs.source_run_id && !(github.event.before == 'aacb00ff7da9020282133f2b7c6ef71407015a59') }}
     name: Build
     permissions:
       contents: read
@@ -152,7 +152,7 @@ jobs:
       shell: bash
       env:
         GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
-        SOURCE_RUN_ID: ${{ inputs.source_run_id || (github.event.before == 'cc4e3d5a680cff48f64ea44983cca8b2a405ec1a' && '49127898494' || '') }}
+        SOURCE_RUN_ID: ${{ inputs.source_run_id || (github.event.before == 'aacb00ff7da9020282133f2b7c6ef71407015a59' && '49127898494' || '') }}
       run: |
         set -euo pipefail
         test "$GITHUB_REF" = refs/heads/main
@@ -212,7 +212,9 @@ jobs:
           python3 -m zipfile -t "$archive"
         done
         # Preserve draft state explicitly and use the exact compiled main SHA.
-        gh api --method PATCH "$endpoint" -f tag_name=v2.3.5 -f target_commitish="$BUILT_SHA" -F draft=true >release.json
+        if [ "$old_target" != "$BUILT_SHA" ]; then
+          gh api --method PATCH "$endpoint" -f tag_name=v2.3.5 -f target_commitish="$BUILT_SHA" -F draft=true >release.json
+        fi
         jq -e --arg sha "$BUILT_SHA" '.draft == true and .target_commitish == $sha' release.json
         for archive in "${win[0]}" "${mac[0]}" "${linux[0]}"; do
           name=$(basename "$archive" | tr ' ' '.')
