@@ -430,7 +430,9 @@
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wavenet\concat_wavenet.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wavenet\hyperwavenet.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\nam_file.cpp" />
-    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wav.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wav.cpp">
+      <ObjectFileName>$(IntDir)nam_core_%(Filename).obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\sequential.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\lstm.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\ring_buffer.cpp" />
