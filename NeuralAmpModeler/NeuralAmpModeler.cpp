@@ -1390,7 +1390,7 @@ void NeuralAmpModeler::ProcessBlock(iplug::sample** inputs, iplug::sample** outp
   }
 
 
-const size_t numChannelsConnectedIn = std::max((size_t)NInChansConnected(), kNumChannelsMono);
+  const size_t numChannelsConnectedIn = static_cast<size_t>(NInChansConnected());
   const size_t numChannelsConnectedOut = std::max((size_t)NOutChansConnected(), kNumChannelsMono);
   const size_t numChannelsAvailableIn = std::max(
     numChannelsConnectedIn, std::min((size_t)MaxNChannels(ERoute::kInput), (size_t)kNumChannelsStereo));
@@ -3607,8 +3607,7 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
 
   try
   {
-    auto irPathU8 = std::filesystem::u8path(irPath.Get());
-    stagedIR = std::make_unique<dsp::ImpulseResponse>(irPathU8.string().c_str(), sampleRate);
+    stagedIR = std::make_unique<dsp::ImpulseResponse>(irPath.Get(), sampleRate);
     wavState = stagedIR->GetWavState();
     if (wavState == dsp::wav::LoadReturnCode::SUCCESS)
     {
@@ -3675,8 +3674,7 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIRRight(const WDL_String& irPat
   std::unique_ptr<dsp::ImpulseResponse> stagedIRRight;
   try
   {
-    auto irPathU8 = std::filesystem::u8path(irPath.Get());
-    stagedIRRight = std::make_unique<dsp::ImpulseResponse>(irPathU8.string().c_str(), sampleRate);
+    stagedIRRight = std::make_unique<dsp::ImpulseResponse>(irPath.Get(), sampleRate);
     wavState = stagedIRRight->GetWavState();
   }
   catch (std::runtime_error& e)
@@ -3806,6 +3804,13 @@ void NeuralAmpModeler::_ProcessInput(iplug::sample** inputs, const size_t nFrame
     std::stringstream ss;
     ss << "Expected mono or stereo output, but " << nChansOut << " output channels are requested!";
     throw std::runtime_error(ss.str());
+  }
+
+  if (nChansIn == 0)
+  {
+    for (size_t channel = 0; channel < nChansOut; ++channel)
+      std::fill_n(mInputArray[channel].data(), nFrames, 0.0);
+    return;
   }
 
   const bool linkNAM = GetParam(kNAMLink)->Bool();
