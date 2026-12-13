@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ['.github/workflows/release-2.3.5.yml']
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Reuse validated artifacts from an earlier 2.3.5 workflow run
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -21,6 +26,8 @@ env:
 
 jobs:
   build:
+    # The push fixing the upload reuses the already validated 2.3.5 archives.
+    if: ${{ !inputs.source_run_id && !(github.event.before == 'cc4e3d5a680cff48f64ea44983cca8b2a405ec1a') }}
     name: Build
     permissions:
       contents: read
@@ -129,8 +136,10 @@ jobs:
   upload_release:
     name: Upload all successful builds to draft
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     steps:
     - name: Check out main build commit
@@ -138,15 +147,47 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Download validated distributions
+    - name: Identify the build that produced the archives
+      id: source
+      shell: bash
+      env:
+        GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        SOURCE_RUN_ID: ${{ inputs.source_run_id || (github.event.before == 'cc4e3d5a680cff48f64ea44983cca8b2a405ec1a' && '49127898494' || '') }}
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF" = refs/heads/main
+        sha="$GITHUB_SHA"
+        if [ -n "$SOURCE_RUN_ID" ]; then
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" >source-run.json
+          sha=$(jq -er 'select(.workflow_id == 439665428 and .head_branch == "main" and .status == "completed") | .head_sha' source-run.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
+          git diff --quiet "$sha" "$GITHUB_SHA" -- . ':(exclude).github/workflows/release-2.3.5.yml'
+        fi
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "run_id=$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
+
+    - name: Download validated distributions from this run
+      if: steps.source.outputs.run_id == ''
       uses: actions/download-artifact@v7
       with:
         pattern: distribution-*
         path: distributions
 
+    - name: Download validated distributions from the earlier run
+      if: steps.source.outputs.run_id != ''
+      uses: actions/download-artifact@v7
+      with:
+        pattern: distribution-*
+        path: distributions
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        run-id: ${{ steps.source.outputs.run_id }}
+
     - name: Verify draft and upload distributions
       env:
         GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        BUILT_SHA: ${{steps.source.outputs.sha}}
       shell: bash
       run: |
         set -euo pipefail
@@ -158,7 +199,7 @@ jobs:
         jq '{id,name,tag_name,draft,target_commitish}' release.json
         jq -e '.id == 467798301 and .draft == true and .name == "NAM On Steroids v2.3.5" and (.tag_name == "v2.3.5" or (.tag_name | startswith("untagged-")))' release.json
         old_target=$(jq -er '.target_commitish' release.json)
-        git merge-base --is-ancestor "$old_target" "$GITHUB_SHA"
+        git merge-base --is-ancestor "$old_target" "$BUILT_SHA"
         # Require one archive for each successful platform before touching the draft.
         shopt -s nullglob
         win=(distributions/distribution-windows-2022/*-win.zip)
@@ -171,8 +212,8 @@ jobs:
           python3 -m zipfile -t "$archive"
         done
         # Preserve draft state explicitly and use the exact compiled main SHA.
-        gh api --method PATCH "$endpoint" -f tag_name=v2.3.5 -f target_commitish="$GITHUB_SHA" -F draft=true >release.json
-        jq -e --arg sha "$GITHUB_SHA" '.draft == true and .target_commitish == $sha' release.json
+        gh api --method PATCH "$endpoint" -f tag_name=v2.3.5 -f target_commitish="$BUILT_SHA" -F draft=true >release.json
+        jq -e --arg sha "$BUILT_SHA" '.draft == true and .target_commitish == $sha' release.json
         for archive in "${win[0]}" "${mac[0]}" "${linux[0]}"; do
           name=$(basename "$archive" | tr ' ' '.')
           encoded=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1],safe=""))' "$name")
@@ -180,7 +221,7 @@ jobs:
           gh api "$endpoint/assets?per_page=100" >assets.json
           existing=$(jq -r --arg name "$name" '.[] | select(.name == $name) | .id' assets.json)
           if [ -n "$existing" ]; then
-            gh api --method DELETE "$endpoint/assets/$existing" --silent
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$existing" --silent
           fi
           curl --fail-with-body --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
