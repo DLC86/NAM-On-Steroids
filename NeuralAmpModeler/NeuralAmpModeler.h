@@ -185,6 +185,7 @@ enum ECtrlTags
   kCtrlTagCutFiltersButton,
   kCtrlTagCutFiltersBox,
   kCtrlTagInternalPresetSlot,
+  kCtrlTagUpdateIndicator,
   kNumCtrlTags
 };
 
@@ -1891,7 +1892,7 @@ private:
   std::atomic<bool> mPresetRecallDirtyRefreshPending {false};
   bool mUpdateCheckStarted = false;
   bool mUpdateCheckConsumed = false;
-  bool mUpdateNotificationShown = false;
+  std::optional<std::chrono::steady_clock::time_point> mUpdateAvailableSince;
   std::future<std::string> mUpdateCheckFuture;
   double mLevelLinkSum = 0.0;
 };

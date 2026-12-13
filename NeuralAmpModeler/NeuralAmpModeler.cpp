@@ -83,6 +83,43 @@ const IVStyle radioButtonStyle =
         .WithColor(EVColor::kOFF, mAppliedThemeColor.WithOpacity(0.1f)) // Unpressed buttons
         .WithColor(EVColor::kX1, mAppliedThemeColor.WithOpacity(0.6f)); // Unpressed buttons' labels
 
+namespace
+{
+class NAMUpdateIndicator final : public IURLControl
+{
+public:
+  explicit NAMUpdateIndicator(const IRECT& bounds)
+  : IURLControl(bounds, "", NAM_GITHUB_URL "/releases")
+  {
+    SetTooltip("Update available. Open GitHub Releases");
+  }
+
+  void Draw(IGraphics& graphics) override
+  {
+    const auto& bounds = GetRECT();
+    const auto color = mLit ? IColor(255, 239, 68, 68) : IColor(255, 85, 85, 85);
+    graphics.FillCircle(color, bounds.MW(), bounds.MH(), 4.0f);
+  }
+
+  void UpdateBlink(std::chrono::steady_clock::time_point availableSince)
+  {
+    const auto elapsed =
+      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - availableSince);
+    const bool lit = (elapsed.count() / 650) % 2 == 0;
+    if (mLit != lit)
+    {
+      mLit = lit;
+      SetDirty(false);
+    }
+    if (IsHidden())
+      Hide(false);
+  }
+
+private:
+  bool mLit = true;
+};
+} // namespace
+
 EMsgBoxResult _ShowMessageBox(iplug::igraphics::IGraphics* pGraphics, const char* str, const char* caption,
                               EMsgBoxType type)
 {
@@ -464,6 +501,15 @@ NeuralAmpModeler::NeuralAmpModeler(const InstanceInfo& info)
     pGraphics->AttachBackground(BACKGROUND_FN);
     pGraphics->AttachControl(new IBitmapControl(b, linesBitmap));
     pGraphics->AttachControl(new IVLabelControl(titleArea, "NAM ON STEROIDS", titleStyle));
+    const auto versionArea = IRECT(titleArea.L, titleArea.B - 5.0f, titleArea.R, titleArea.B + 11.0f);
+    const IText versionText(11.0f, IColor(255, 190, 190, 190), "Roboto-Regular", EAlign::Center, EVAlign::Middle);
+    pGraphics->AttachControl(new ITextControl(versionArea, PLUG_VERSION_STR, versionText, COLOR_TRANSPARENT));
+
+    IRECT versionBounds;
+    pGraphics->MeasureText(versionText, PLUG_VERSION_STR, versionBounds);
+    const float indicatorLeft = versionArea.MW() + versionBounds.W() * 0.5f + 5.0f;
+    const auto indicatorArea = IRECT(indicatorLeft, versionArea.T, indicatorLeft + 15.0f, versionArea.B);
+    pGraphics->AttachControl(new NAMUpdateIndicator(indicatorArea), kCtrlTagUpdateIndicator)->Hide(true);
     pGraphics->AttachControl(new NAMInternalPresetSlotControl(internalPresetArea, leftArrowSVG, rightArrowSVG),
                              kCtrlTagInternalPresetSlot);
     pGraphics->AttachControl(new NAMIconSwitchControl(modelIconArea, modelIconSVG, kNAMToggle));
@@ -2032,7 +2078,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
 {
 #if defined(_WIN32)
   constexpr const char* kUserAgent = "NAM On Steroids Update Check";
-  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest";
+  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/" NAM_GITHUB_REPO "/releases/latest";
   constexpr const char* kHeaders = "Accept: application/vnd.github+json\r\n"
                                    "User-Agent: NAM On Steroids Update Check\r\n";
 
@@ -2073,7 +2119,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
     "/usr/bin/curl -LfsS --connect-timeout 3 --max-time 5 "
     "-H 'Accept: application/vnd.github+json' "
     "-H 'User-Agent: NAM On Steroids Update Check' "
-    "'https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest'";
+    "'https://api.github.com/repos/" NAM_GITHUB_REPO "/releases/latest'";
 
   FILE* pipe = popen(kLatestReleaseCommand, "r");
   if (pipe == nullptr)
@@ -2130,25 +2176,8 @@ void NeuralAmpModeler::_HandleUpdateCheckResult()
     return;
   }
 
-  if (latestTag.empty() || !_IsReleaseVersionNewer(latestTag, PLUG_VERSION_STR) || mUpdateNotificationShown)
-    return;
-
-  mUpdateNotificationShown = true;
-  if (auto* pGraphics = GetUI())
-  {
-    WDL_String message;
-    message.SetFormatted(512,
-                         "A newer stable release of NAM On Steroids is available.\n\nCurrent version: %s\nLatest "
-                         "stable release: %s\n\nOpen the GitHub release page?",
-                         PLUG_VERSION_STR, latestTag.c_str());
-    pGraphics->ShowMessageBox(message.Get(), "Update available", kMB_YESNO, [this](EMsgBoxResult result) {
-      if (result == kYES)
-      {
-        if (auto* ui = GetUI())
-          ui->OpenURL("https://github.com/DLC86/NAM-Oversampler/releases/latest");
-      }
-    });
-  }
+  if (!latestTag.empty() && _IsReleaseVersionNewer(latestTag, PLUG_VERSION_STR))
+    mUpdateAvailableSince = std::chrono::steady_clock::now();
 #endif
 }
 
@@ -2235,6 +2264,14 @@ void NeuralAmpModeler::OnIdle()
 
   _MaybeStartUpdateCheck();
   _HandleUpdateCheckResult();
+  if (mUpdateAvailableSince)
+  {
+    if (auto* ui = GetUI())
+    {
+      if (auto* indicator = ui->GetControlWithTag(kCtrlTagUpdateIndicator))
+        static_cast<NAMUpdateIndicator*>(indicator)->UpdateBlink(*mUpdateAvailableSince);
+    }
+  }
 
   if (IsTunerActive())
   {
