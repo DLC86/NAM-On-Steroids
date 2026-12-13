@@ -162,13 +162,93 @@
 		4F2FB1C22A0047430027AB66 /* wavenet/model.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1522A0047420027AB66 /* wavenet/model.cpp */; };
 		4F2FB1C32A0047430027AB66 /* wavenet/model.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1522A0047420027AB66 /* wavenet/model.cpp */; };
 		4F2FB1C42A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000000 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000000 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000000 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000000 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000000 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000000 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000000 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000000 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000000 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000000 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1C62A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000002 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000002 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000002 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000002 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000002 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000002 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000002 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000002 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000002 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000002 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1C72A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000003 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000003 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000003 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000003 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000003 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000003 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000003 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000003 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000003 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000003 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1C82A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000004 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000004 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000004 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000004 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000004 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000004 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000004 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000004 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000004 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000004 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1C92A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000005 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000005 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000005 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000005 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000005 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000005 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000005 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000005 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000005 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000005 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1CA2A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000006 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000006 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000006 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000006 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000006 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000006 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000006 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000006 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000006 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000006 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1CB2A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000007 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000007 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000007 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000007 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000007 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000007 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000007 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000007 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000007 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000007 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1CC2A0047430027AB66 /* get_dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1532A0047420027AB66 /* get_dsp.cpp */; };
+		C07020000000000000000008 /* concat_lstm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000000000000000001 /* concat_lstm.cpp */; };
+		C07020000001000000000008 /* hypernet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000001000000000001 /* hypernet.cpp */; };
+		C07020000002000000000008 /* linear.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000002000000000001 /* linear.cpp */; };
+		C07020000003000000000008 /* parametric_control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000003000000000001 /* parametric_control.cpp */; };
+		C07020000004000000000008 /* parametric_version.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000004000000000001 /* parametric_version.cpp */; };
+		C07020000005000000000008 /* wavenet/concat_wavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000005000000000001 /* wavenet/concat_wavenet.cpp */; };
+		C07020000006000000000008 /* wavenet/hyperwavenet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000006000000000001 /* wavenet/hyperwavenet.cpp */; };
+		C07020000007000000000008 /* nam_file.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000007000000000001 /* nam_file.cpp */; };
+		C07020000008000000000008 /* wav.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000008000000000001 /* wav.cpp */; };
+		C07020000009000000000008 /* sequential.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C07020000009000000000001 /* sequential.cpp */; };
 		4F2FB1CF2A0047430027AB66 /* conv1d.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1562A0047420027AB67 /* conv1d.cpp */; };
 		4F2FB1D02A0047430027AB66 /* conv1d.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1562A0047420027AB67 /* conv1d.cpp */; };
 		4F2FB1D12A0047430027AB66 /* conv1d.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F2FB1562A0047420027AB67 /* conv1d.cpp */; };
@@ -677,6 +757,16 @@
 		4F2FB1512A0047420027AB66 /* activations.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = activations.cpp; sourceTree = "<group>"; };
 		4F2FB1522A0047420027AB66 /* wavenet/model.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = wavenet/model.cpp; sourceTree = "<group>"; };
 		4F2FB1532A0047420027AB66 /* get_dsp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = get_dsp.cpp; sourceTree = "<group>"; };
+		C07020000000000000000001 /* concat_lstm.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = concat_lstm.cpp; sourceTree = "<group>"; };
+		C07020000001000000000001 /* hypernet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = hypernet.cpp; sourceTree = "<group>"; };
+		C07020000002000000000001 /* linear.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = linear.cpp; sourceTree = "<group>"; };
+		C07020000003000000000001 /* parametric_control.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = parametric_control.cpp; sourceTree = "<group>"; };
+		C07020000004000000000001 /* parametric_version.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = parametric_version.cpp; sourceTree = "<group>"; };
+		C07020000005000000000001 /* wavenet/concat_wavenet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = wavenet/concat_wavenet.cpp; sourceTree = "<group>"; };
+		C07020000006000000000001 /* wavenet/hyperwavenet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = wavenet/hyperwavenet.cpp; sourceTree = "<group>"; };
+		C07020000007000000000001 /* nam_file.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = nam_file.cpp; sourceTree = "<group>"; };
+		C07020000008000000000001 /* wav.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = wav.cpp; sourceTree = "<group>"; };
+		C07020000009000000000001 /* sequential.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sequential.cpp; sourceTree = "<group>"; };
 		4F2FB1562A0047420027AB67 /* conv1d.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = conv1d.cpp; sourceTree = "<group>"; };
 		4F2FB1572A0047420027AB67 /* conv1d.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = conv1d.h; sourceTree = "<group>"; };
 		4F2FB1582A0047420027AB67 /* ring_buffer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ring_buffer.cpp; sourceTree = "<group>"; };
@@ -1303,6 +1393,16 @@
 				4F2FB1592A0047420027AB67 /* ring_buffer.h */,
 				4F2FB14F2A0047420027AB66 /* dsp.h */,
 				4F2FB1532A0047420027AB66 /* get_dsp.cpp */,
+				C07020000000000000000001 /* concat_lstm.cpp */,
+				C07020000001000000000001 /* hypernet.cpp */,
+				C07020000002000000000001 /* linear.cpp */,
+				C07020000003000000000001 /* parametric_control.cpp */,
+				C07020000004000000000001 /* parametric_version.cpp */,
+				C07020000005000000000001 /* wavenet/concat_wavenet.cpp */,
+				C07020000006000000000001 /* wavenet/hyperwavenet.cpp */,
+				C07020000007000000000001 /* nam_file.cpp */,
+				C07020000008000000000001 /* wav.cpp */,
+				C07020000009000000000001 /* sequential.cpp */,
 				AAB7BBB62CC4B8C6000B8B6E /* get_dsp.h */,
 				4F2FB14D2A0047420027AB66 /* lstm.cpp */,
 				4F2FB14A2A0047420027AB66 /* lstm.h */,
@@ -2586,6 +2686,16 @@
 				4F2FB15B2A0047420027AB66 /* RecursiveLinearFilter.cpp in Sources */,
 				4F2FB1782A0047430027AB66 /* ImpulseResponse.cpp in Sources */,
 				4F2FB1CA2A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000006 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000006 /* hypernet.cpp in Sources */,
+				C07020000002000000000006 /* linear.cpp in Sources */,
+				C07020000003000000000006 /* parametric_control.cpp in Sources */,
+				C07020000004000000000006 /* parametric_version.cpp in Sources */,
+				C07020000005000000000006 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000006 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000006 /* nam_file.cpp in Sources */,
+				C07020000008000000000006 /* wav.cpp in Sources */,
+				C07020000009000000000006 /* sequential.cpp in Sources */,
 				4F2FB1972A0047430027AB66 /* dsp.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2597,6 +2707,16 @@
 				4F2FB1942A0047430027AB66 /* dsp.cpp in Sources */,
 				4F7C495F255DDFC500DF7588 /* IPopupMenuControl.cpp in Sources */,
 				4F2FB1C72A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000003 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000003 /* hypernet.cpp in Sources */,
+				C07020000002000000000003 /* linear.cpp in Sources */,
+				C07020000003000000000003 /* parametric_control.cpp in Sources */,
+				C07020000004000000000003 /* parametric_version.cpp in Sources */,
+				C07020000005000000000003 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000003 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000003 /* nam_file.cpp in Sources */,
+				C07020000008000000000003 /* wav.cpp in Sources */,
+				C07020000009000000000003 /* sequential.cpp in Sources */,
 				4F2FB1A92A0047430027AB66 /* lstm.cpp in Sources */,
 				4F03A5AF20A4621100EBDFFB /* IGraphics.cpp in Sources */,
 				4F6369E020A464BB0022C370 /* IGraphicsNanoVG_src.m in Sources */,
@@ -2663,6 +2783,16 @@
 				4F7C496E255DDFCB00DF7588 /* IPopupMenuControl.cpp in Sources */,
 				4F3EE1D1231438D000004786 /* swell-appstub.mm in Sources */,
 				4F2FB1CC2A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000008 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000008 /* hypernet.cpp in Sources */,
+				C07020000002000000000008 /* linear.cpp in Sources */,
+				C07020000003000000000008 /* parametric_control.cpp in Sources */,
+				C07020000004000000000008 /* parametric_version.cpp in Sources */,
+				C07020000005000000000008 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000008 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000008 /* nam_file.cpp in Sources */,
+				C07020000008000000000008 /* wav.cpp in Sources */,
+				C07020000009000000000008 /* sequential.cpp in Sources */,
 				4F7C496D255DDFCB00DF7588 /* IControls.cpp in Sources */,
 				4F3EE1D2231438D000004786 /* swell-misc.mm in Sources */,
 				4F3EE1D3231438D000004786 /* swell-wnd.mm in Sources */,
@@ -2710,6 +2840,16 @@
 				4F78BE1E22E7406D00AD537E /* IGraphicsNanoVG_src.m in Sources */,
 				4F78BE1F22E7406D00AD537E /* IGraphics.cpp in Sources */,
 				4F2FB1CB2A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000007 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000007 /* hypernet.cpp in Sources */,
+				C07020000002000000000007 /* linear.cpp in Sources */,
+				C07020000003000000000007 /* parametric_control.cpp in Sources */,
+				C07020000004000000000007 /* parametric_version.cpp in Sources */,
+				C07020000005000000000007 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000007 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000007 /* nam_file.cpp in Sources */,
+				C07020000008000000000007 /* wav.cpp in Sources */,
+				C07020000009000000000007 /* sequential.cpp in Sources */,
 				4F2FB1852A0047430027AB66 /* wav.cpp in Sources */,
 				4F2FB1B92A0047430027AB66 /* activations.cpp in Sources */,
 				4F78BE2022E7406D00AD537E /* IGraphicsEditorDelegate.cpp in Sources */,
@@ -2749,6 +2889,16 @@
 				4F7C495D255DDFC400DF7588 /* ITextEntryControl.cpp in Sources */,
 				B8E22A0C220268C4007CBF4C /* IPlugVST3_ProcessorBase.cpp in Sources */,
 				4F2FB1C62A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000002 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000002 /* hypernet.cpp in Sources */,
+				C07020000002000000000002 /* linear.cpp in Sources */,
+				C07020000003000000000002 /* parametric_control.cpp in Sources */,
+				C07020000004000000000002 /* parametric_version.cpp in Sources */,
+				C07020000005000000000002 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000002 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000002 /* nam_file.cpp in Sources */,
+				C07020000008000000000002 /* wav.cpp in Sources */,
+				C07020000009000000000002 /* sequential.cpp in Sources */,
 				4F3862F12014BBEC0009F402 /* NeuralAmpModeler.cpp in Sources */,
 				4F81591F205D50EB00393585 /* pluginfactory.cpp in Sources */,
 				4F6FD2B322675B6300FC59E6 /* IGraphicsCoreText.mm in Sources */,
@@ -2830,6 +2980,16 @@
 				4F03A5B020A4621100EBDFFB /* IGraphics.cpp in Sources */,
 				4F35DEB1207E5C5A00867D8F /* IPlugPluginBase.cpp in Sources */,
 				4F2FB1C82A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000004 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000004 /* hypernet.cpp in Sources */,
+				C07020000002000000000004 /* linear.cpp in Sources */,
+				C07020000003000000000004 /* parametric_control.cpp in Sources */,
+				C07020000004000000000004 /* parametric_version.cpp in Sources */,
+				C07020000005000000000004 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000004 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000004 /* nam_file.cpp in Sources */,
+				C07020000008000000000004 /* wav.cpp in Sources */,
+				C07020000009000000000004 /* sequential.cpp in Sources */,
 				4F2FB1822A0047430027AB66 /* wav.cpp in Sources */,
 				4F2FB1B62A0047430027AB66 /* activations.cpp in Sources */,
 				4F5F344520C0226200487201 /* IPlugPaths.mm in Sources */,
@@ -2911,6 +3071,16 @@
 				4F7C4956255DDFC300DF7588 /* IPopupMenuControl.cpp in Sources */,
 				4F5C5F6B21BED08700E024A7 /* swell-appstub.mm in Sources */,
 				4F2FB1C42A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000000 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000000 /* hypernet.cpp in Sources */,
+				C07020000002000000000000 /* linear.cpp in Sources */,
+				C07020000003000000000000 /* parametric_control.cpp in Sources */,
+				C07020000004000000000000 /* parametric_version.cpp in Sources */,
+				C07020000005000000000000 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000000 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000000 /* nam_file.cpp in Sources */,
+				C07020000008000000000000 /* wav.cpp in Sources */,
+				C07020000009000000000000 /* sequential.cpp in Sources */,
 				4F7C4955255DDFC300DF7588 /* IControls.cpp in Sources */,
 				4FD16D4013B635A0001D0217 /* swell-misc.mm in Sources */,
 				4FD16D4213B635AB001D0217 /* swell-wnd.mm in Sources */,
@@ -2989,6 +3159,16 @@
 				4FFBB92120863B0E00DDD0E7 /* vstcomponentbase.cpp in Sources */,
 				4FFBB92220863B0E00DDD0E7 /* IPlugVST3_Processor.cpp in Sources */,
 				4F2FB1C92A0047430027AB66 /* get_dsp.cpp in Sources */,
+				C07020000000000000000005 /* concat_lstm.cpp in Sources */,
+				C07020000001000000000005 /* hypernet.cpp in Sources */,
+				C07020000002000000000005 /* linear.cpp in Sources */,
+				C07020000003000000000005 /* parametric_control.cpp in Sources */,
+				C07020000004000000000005 /* parametric_version.cpp in Sources */,
+				C07020000005000000000005 /* wavenet/concat_wavenet.cpp in Sources */,
+				C07020000006000000000005 /* wavenet/hyperwavenet.cpp in Sources */,
+				C07020000007000000000005 /* nam_file.cpp in Sources */,
+				C07020000008000000000005 /* wav.cpp in Sources */,
+				C07020000009000000000005 /* sequential.cpp in Sources */,
 				4F993F7623055C98000313AF /* IPlugProcessor.cpp in Sources */,
 				4FFBB92320863B0E00DDD0E7 /* conststringtable.cpp in Sources */,
 				4FFBB92420863B0E00DDD0E7 /* vstaudioeffect.cpp in Sources */,
