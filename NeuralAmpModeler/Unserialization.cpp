@@ -95,22 +95,30 @@ void NeuralAmpModeler::_UnserializeApplyConfig(nlohmann::json& config)
   _UnserializeApplyInternalPresetState(config, true);
   LEAVE_PARAMS_MUTEX
 
-  if (config.contains("NAMPath") && config["NAMPath"].is_string())
-    mNAMPath.Set(config["NAMPath"].get<std::string>().c_str());
-  else
-    mNAMPath.Set("");
-  if (config.contains("NAMRightPath") && config["NAMRightPath"].is_string())
-    mNAMRightPath.Set(config["NAMRightPath"].get<std::string>().c_str());
-  else
-    mNAMRightPath.Set("");
-  if (config.contains("IRPath") && config["IRPath"].is_string())
-    mIRPath.Set(config["IRPath"].get<std::string>().c_str());
-  else
-    mIRPath.Set("");
-  if (config.contains("IRRightPath") && config["IRRightPath"].is_string())
-    mIRRightPath.Set(config["IRRightPath"].get<std::string>().c_str());
-  else
-    mIRRightPath.Set("");
+  WDL_String modelPath, irPath;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    ++mModelLoadRevision;
+    ++mIRLoadRevision;
+    if (config.contains("NAMPath") && config["NAMPath"].is_string())
+      mNAMPath.Set(config["NAMPath"].get<std::string>().c_str());
+    else
+      mNAMPath.Set("");
+    if (config.contains("NAMRightPath") && config["NAMRightPath"].is_string())
+      mNAMRightPath.Set(config["NAMRightPath"].get<std::string>().c_str());
+    else
+      mNAMRightPath.Set("");
+    if (config.contains("IRPath") && config["IRPath"].is_string())
+      mIRPath.Set(config["IRPath"].get<std::string>().c_str());
+    else
+      mIRPath.Set("");
+    if (config.contains("IRRightPath") && config["IRRightPath"].is_string())
+      mIRRightPath.Set(config["IRRightPath"].get<std::string>().c_str());
+    else
+      mIRRightPath.Set("");
+    modelPath = mNAMPath;
+    irPath = mIRPath;
+  }
   if (config.contains("HighLightColor") && config["HighLightColor"].is_string())
     mHighLightColor.Set(config["HighLightColor"].get<std::string>().c_str());
   else
@@ -119,13 +127,13 @@ void NeuralAmpModeler::_UnserializeApplyConfig(nlohmann::json& config)
   _ApplyThemeColorToUI(true);
 #endif
 
-  if (mNAMPath.GetLength())
+  if (modelPath.GetLength())
   {
-    _StageModel(mNAMPath);
+    _StageModel(modelPath);
   }
-  if (mIRPath.GetLength())
+  if (irPath.GetLength())
   {
-    _StageIR(mIRPath);
+    _StageIR(irPath);
   }
   mApplyingInternalPreset.store(false, std::memory_order_release);
   mCurrentInternalPresetSnapshot = _CaptureCurrentInternalPresetSnapshot();

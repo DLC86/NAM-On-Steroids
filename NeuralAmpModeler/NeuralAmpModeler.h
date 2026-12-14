@@ -1798,7 +1798,12 @@ private:
   std::vector<ModelLoudnessBranch> mLoadedBranchLoudness;
   std::optional<double> mStagedRootLoudness;
   std::optional<double> mLoadedRootLoudness;
-  std::mutex mDSPStagingMutex;
+  mutable std::mutex mDSPStagingMutex;
+  // Guard request ordering as well as publication of the staged DSP objects.
+  uint64_t mModelLoadRevision = 0;
+  uint64_t mIRLoadRevision = 0;
+  bool mShouldRemoveModelRight = false;
+  bool mShouldRemoveIRRight = false;
   // Flags to take away the modules at a safe time.
   std::atomic<bool> mShouldRemoveModel = false;
   std::atomic<bool> mShouldRemoveIR = false;

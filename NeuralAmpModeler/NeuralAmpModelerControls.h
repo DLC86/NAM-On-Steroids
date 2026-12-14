@@ -1725,7 +1725,7 @@ public:
             AddPath(path.Get(), "");
             SetupMenu();
             SetSelectedFile(fileName.Get());
-            LoadFileAtCurrentIndex();
+            LoadFileAtCurrentIndex(&fileName, &path);
           }
         });
 #endif
@@ -1788,7 +1788,7 @@ public:
     SetBrowserState(NAMBrowserState::Empty);
   }
 
-  void LoadFileAtCurrentIndex()
+  void LoadFileAtCurrentIndex(const WDL_String* pickedFile = nullptr, const WDL_String* pickedDirectory = nullptr)
   {
     if (mSelectedItemIndex > -1 && mSelectedItemIndex < NItems())
     {
@@ -1796,7 +1796,19 @@ public:
       GetSelectedFile(fileName);
       mFileNameControl->SetLabelAndTooltipEllipsizing(fileName);
       mCompletionHandlerFunc(fileName, path);
+      return;
     }
+
+    if (pickedFile)
+      mFileNameControl->SetLabelAndTooltipEllipsizing(*pickedFile);
+    const std::string label = std::string("(FAILED) ") + mFileNameControl->GetLabelStr();
+    const auto message = pickedDirectory
+      ? std::string("The selected file was not found while scanning ") + pickedDirectory->Get() +
+          ". Check that the host can read the directory, then select the file again."
+      : std::string("The current file selection is invalid. Select the file again.");
+    mFileNameControl->SetLabelStr(label.c_str());
+    mFileNameControl->SetTooltip(message.c_str());
+    SetBrowserState(NAMBrowserState::Empty);
   }
 
   void OnMsgFromDelegate(int msgTag, int dataSize, const void* pData) override
