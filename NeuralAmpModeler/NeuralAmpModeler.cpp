@@ -1754,7 +1754,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
 {
 #if defined(_WIN32)
   constexpr const char* kUserAgent = "NAM On Steroids Update Check";
-  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest";
+  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/DLC86/NAM-On-Steroids/releases/latest";
   constexpr const char* kHeaders = "Accept: application/vnd.github+json\r\n"
                                    "User-Agent: NAM On Steroids Update Check\r\n";
 
@@ -1795,7 +1795,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
     "/usr/bin/curl -LfsS --connect-timeout 3 --max-time 5 "
     "-H 'Accept: application/vnd.github+json' "
     "-H 'User-Agent: NAM On Steroids Update Check' "
-    "'https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest'";
+    "'https://api.github.com/repos/DLC86/NAM-On-Steroids/releases/latest'";
 
   FILE* pipe = popen(kLatestReleaseCommand, "r");
   if (pipe == nullptr)
@@ -1867,7 +1867,7 @@ void NeuralAmpModeler::_HandleUpdateCheckResult()
       if (result == kYES)
       {
         if (auto* ui = GetUI())
-          ui->OpenURL("https://github.com/DLC86/NAM-Oversampler/releases/latest");
+          ui->OpenURL("https://github.com/DLC86/NAM-On-Steroids/releases/latest");
       }
     });
   }

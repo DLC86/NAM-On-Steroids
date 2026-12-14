@@ -788,7 +788,7 @@ private:
       Text(g, "The Tone Scientist  /  Neural Amp Modeler by Steven Atkinson", {40, 325, 820, 356},
            15, PlayerPalette::muted);
       Button(g, {332, 387, 528, 420}, "Project and licenses", [this] {
-        GetUI()->OpenURL("https://github.com/DLC86/NAM-Oversampler");
+        GetUI()->OpenURL("https://github.com/DLC86/NAM-On-Steroids");
       });
       return;
     }
