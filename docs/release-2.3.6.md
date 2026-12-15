@@ -7,7 +7,16 @@ steady-state prewarm. The existing time-scaled dilation and phase-parallel
 oversampling interfaces are retained. The previous core backend can be selected
 by setting NAM_DISABLE_A2_PLANAR=1 before launching the host.
 
-Core: 19df4d0067407d2ab6664fab169b8db00a841122. Techniques adapted from TONE3000 nam-a2-engine (MIT).
+Core: 131af685cccc18d0c540a01b7c780bb809bc3791. Techniques adapted from TONE3000 nam-a2-engine (MIT).
 
 Unpublished draft; benchmark and parity validation pending. No claim of a
 particular speedup. This release is independent of 3.0.0.
+
+## ARM-specific kernels
+
+- Cortex-A72: dedicated NEON lane-FMA convolution and smaller time tiles (tuning candidate).
+- Cortex-A76: pipelined eight-frame A2 Full assembly tap loop, including the delta convolution during weight ramps; Lite retains generic NEON.
+- Homogeneous Linux ARM CPU detection at model construction; generic NEON fallback for unknown or heterogeneous CPUs and intrinsics fallback for unsupported assembly compilers.
+- NAM_A2_PLANAR_ISA=neon, a72 or a76 selects a diagnostic schedule on AArch64.
+
+Physical-board performance and callback latency are not yet established.
