@@ -1,7 +1,7 @@
 #define PLUG_NAME "NAM On Steroids"
 #define PLUG_MFR "The Tone Scientist"
-#define PLUG_VERSION_HEX 0x00020305
-#define PLUG_VERSION_STR "2.3.5"
+#define PLUG_VERSION_HEX 0x00020306
+#define PLUG_VERSION_STR "2.3.6"
 #define NAM_GITHUB_REPO "DLC86/NAM-On-Steroids"
 #define NAM_GITHUB_URL "https://github.com/" NAM_GITHUB_REPO
 #define PLUG_UNIQUE_ID '1YEo'

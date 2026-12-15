@@ -1,0 +1,172 @@
+name: Build and draft 2.3.6
+on:
+  push:
+    branches: [release/v2.3.6-planar-a2]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nam-on-steroids-draft-2-3-6
+  cancel-in-progress: true
+env:
+  PROJECT_DIR: NeuralAmpModeler
+  ARTIFACT_NAME: NAM On Steroids
+  GH_REPO: ${{ github.repository }}
+jobs:
+  prepare-draft:
+    if: github.ref == 'refs/heads/release/v2.3.6-planar-a2'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or refresh unpublished 2.3.6 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -Fx '#define PLUG_VERSION_STR "2.3.6"' NeuralAmpModeler/config.h
+          if gh release view v2.3.6 --json isDraft --jq .isDraft > draft-state; then
+            test "$(cat draft-state)" = true
+            gh release edit v2.3.6 --draft --target "$GITHUB_SHA" --notes-file docs/release-2.3.6.md
+          else
+            gh release create v2.3.6 --draft --target "$GITHUB_SHA" --title 'NAM On Steroids v2.3.6' --notes-file docs/release-2.3.6.md
+          fi
+  build:
+    name: Build
+    needs: prepare-draft
+    permissions:
+      contents: read
+    runs-on: ${{matrix.os}}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022, ubuntu-latest]
+        include:
+          - os: macos-15
+            build_dir: build-mac
+          - os: windows-2022
+            build_dir: build-win
+          - os: ubuntu-latest
+            build_dir: build-linux
+
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+
+    - name: Check standalone A2 planar kernel parity
+      if: matrix.os != 'windows-2022'
+      shell: bash
+      run: |
+        c++ -std=c++17 -O3 NeuralAmpModelerCore/tools/test/test_a2_planar.cpp -o "${RUNNER_TEMP}/a2_planar_test"
+        "${RUNNER_TEMP}/a2_planar_test"
+
+    - name: Get VST3 SDK
+      run: |
+        cd iPlug2/Dependencies/IPlug
+        ./download-iplug-sdks.sh
+      shell: bash
+
+    - name: Get Prebuilt Libs
+      run: |
+        cd iPlug2/Dependencies
+        ./download-prebuilt-libs.sh
+      shell: bash
+
+    # Use the same zip distributions as the successful 2.3.4 release.
+    - name: Build macOS
+      if: matrix.os == 'macos-15'
+      working-directory: NeuralAmpModeler/scripts
+      run: ./makedist-mac.sh full zip
+      shell: bash
+
+    - name: Build Linux VST3
+      if: matrix.os == 'ubuntu-latest'
+      working-directory: NeuralAmpModeler/scripts
+      run: bash ./makedist-linux.sh
+      shell: bash
+
+    - name: Add msbuild to PATH (Windows)
+      if: matrix.os == 'windows-2022'
+      uses: microsoft/setup-msbuild@v3
+
+    - name: Setup Python3
+      if: matrix.os == 'windows-2022'
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.x'
+        architecture: 'x64'
+
+    - name: Build Windows
+      if: matrix.os == 'windows-2022'
+      working-directory: NeuralAmpModeler/scripts
+      run: |
+        .\makedist-win.bat full zip
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      shell: pwsh
+
+    - name: Validate distribution archive
+      id: distribution
+      shell: bash
+      env:
+        BUILD_DIR: ${{matrix.build_dir}}
+        EXT: ${{matrix.os}}
+      run: |
+        set -euo pipefail
+        case "$EXT" in
+          windows-2022) pattern='*-win.zip' ;;
+          macos-15) pattern='*-mac.zip' ;;
+          ubuntu-latest) pattern='*-linux-vst3.zip' ;;
+          *) exit 1 ;;
+        esac
+        out="NeuralAmpModeler/$BUILD_DIR/out"
+        ls -la "$out"
+        archive=$(find "$out" -maxdepth 1 -type f -name "$pattern" -print -quit)
+        test -n "$archive"
+        test -s "$archive"
+        python -m zipfile -t "$archive"
+        # Require a nonempty VST3 binary, not just an empty bundle.
+        python -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert any(x.file_size>0 and (x.filename.lower().endswith((".vst3",".so")) or ".vst3/contents/macos/" in x.filename.lower() or ".vst3/contents/x86_64-win/" in x.filename.lower()) for x in z.infolist()), "VST3 binary missing from archive"' "$archive"
+        echo "path=$archive" >> "$GITHUB_OUTPUT"
+        echo "name=$(basename "$archive" | tr ' ' '.')" >> "$GITHUB_OUTPUT"
+
+    - name: Save validated distribution
+      uses: actions/upload-artifact@v7
+      with:
+        name: distribution-${{matrix.os}}
+        path: ${{steps.distribution.outputs.path}}
+        if-no-files-found: error
+
+  upload-release:
+    needs: [prepare-draft, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: distribution-*
+          path: distributions
+      - name: Attach verified platform archives to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.3.6 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.3.6 --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+          shopt -s nullglob
+          win=(distributions/distribution-windows-2022/*-win.zip)
+          mac=(distributions/distribution-macos-15/*-mac.zip)
+          linux=(distributions/distribution-ubuntu-latest/*-linux-vst3.zip)
+          test "${#win[@]}" -eq 1
+          test "${#mac[@]}" -eq 1
+          test "${#linux[@]}" -eq 1
+          for archive in "${win[0]}" "${mac[0]}" "${linux[0]}"; do
+            test -s "$archive"
+            python3 -m zipfile -t "$archive"
+            gh release upload v2.3.6 "$archive" --clobber
+          done
+          test "$(gh release view v2.3.6 --json isDraft --jq .isDraft)" = true
