@@ -7,7 +7,7 @@ steady-state prewarm. The existing time-scaled dilation and phase-parallel
 oversampling interfaces are retained. The previous core backend can be selected
 by setting NAM_DISABLE_A2_PLANAR=1 before launching the host.
 
-Core: 131af685cccc18d0c540a01b7c780bb809bc3791. Techniques adapted from TONE3000 nam-a2-engine (MIT).
+Core: e1378ef45458aba1f1df73357fee8df2be9e198f. Techniques adapted from TONE3000 nam-a2-engine (MIT).
 
 Unpublished draft; benchmark and parity validation pending. No claim of a
 particular speedup. This release is independent of 3.0.0.
@@ -20,3 +20,5 @@ particular speedup. This release is independent of 3.0.0.
 - NAM_A2_PLANAR_ISA=neon, a72 or a76 selects a diagnostic schedule on AArch64.
 
 Physical-board performance and callback latency are not yet established.
+
+- Incremental planar history mirroring: copy only modified real samples, eliminating redundant full-mirror copies (especially small callbacks with large preallocated buffers).
