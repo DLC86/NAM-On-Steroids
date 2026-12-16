@@ -381,6 +381,15 @@ private:
     g.DrawLine(border, 0, 109, 860, 109);
     Text(g, "NAM On Steroids", {202, 14, 658, 64}, 33, Accent());
     Text(g, std::string("v") + PLUG_VERSION_STR, {320, 65, 540, 91}, 14, muted);
+    if (const auto since = mPlugin.GetUpdateAvailableSince())
+    {
+      const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - *since).count();
+      const IRECT indicator {458, 67, 479, 89};
+      g.FillCircle((elapsed / 650) % 2 == 0 ? IColor(255, 239, 68, 68) : IColor(255, 85, 85, 85),
+                   indicator.MW(), indicator.MH(), 4.f);
+      mButtons.push_back({indicator, [this] { GetUI()->OpenURL(NAM_GITHUB_URL "/releases"); }});
+    }
     KnobParam(g, {18, 3, 106, 94}, kInputLevel, "Input");
     KnobParam(g, {754, 3, 842, 94}, kOutputLevel, "Output");
     Button(g, {116, 52, 187, 78}, "Boost", [this] { Set(kInputBoost, !mPlugin.GetParam(kInputBoost)->Bool()); },
@@ -788,7 +797,7 @@ private:
       Text(g, "The Tone Scientist  /  Neural Amp Modeler by Steven Atkinson", {40, 325, 820, 356},
            15, PlayerPalette::muted);
       Button(g, {332, 387, 528, 420}, "Project and licenses", [this] {
-        GetUI()->OpenURL("https://github.com/DLC86/NAM-Oversampler");
+        GetUI()->OpenURL(NAM_GITHUB_URL);
       });
       return;
     }

@@ -1572,6 +1572,7 @@ public:
   void ProcessBlock(iplug::sample** inputs, iplug::sample** outputs, int nFrames) override;
   void OnReset() override;
   void OnIdle() override;
+  std::optional<std::chrono::steady_clock::time_point> GetUpdateAvailableSince() const { return mUpdateAvailableSince; }
   void OnAudioWorkgroupChanged(void* workgroup) override { mAudioWorkgroup.store(workgroup, std::memory_order_release); }
 
   enum class EffectType { Gate, Nam, Cab };
@@ -1928,7 +1929,12 @@ private:
   std::vector<ModelLoudnessBranch> mLoadedBranchLoudness;
   std::optional<double> mStagedRootLoudness;
   std::optional<double> mLoadedRootLoudness;
-  std::mutex mDSPStagingMutex;
+  mutable std::mutex mDSPStagingMutex;
+  // Guard request ordering as well as publication of the staged DSP objects.
+  uint64_t mModelLoadRevision = 0;
+  uint64_t mIRLoadRevision = 0;
+  bool mShouldRemoveModelRight = false;
+  bool mShouldRemoveIRRight = false;
   // Flags to take away the modules at a safe time.
   std::atomic<bool> mShouldRemoveModel = false;
   std::atomic<bool> mShouldRemoveIR = false;
@@ -2022,7 +2028,7 @@ private:
   std::atomic<bool> mPresetRecallDirtyRefreshPending {false};
   bool mUpdateCheckStarted = false;
   bool mUpdateCheckConsumed = false;
-  bool mUpdateNotificationShown = false;
+  std::optional<std::chrono::steady_clock::time_point> mUpdateAvailableSince;
   std::future<std::string> mUpdateCheckFuture;
   double mLevelLinkSum = 0.0;
 };

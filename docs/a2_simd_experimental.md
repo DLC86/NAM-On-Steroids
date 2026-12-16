@@ -1,9 +1,5 @@
-# Experimental A2 SIMD optimization
+# A2 SIMD integration for NAM On Steroids 3.0.0
 
-The pinned NAM Core revision adds AVX2/FMA and AArch64 NEON layer kernels for the existing A2 fast path (Full and Lite). It retains original model parsing, gain staging, state, head processing and fallback. Disable the experiment before process startup with NAM_DISABLE_A2_TURBO=1. See the core docs/a2_simd_experimental.md for source attribution and implementation details.
+This integration retains the modular 3.0.0 editor, routing and independent stock/parametric engine namespaces. Both Core submodules now pin the same shared planar A2 revision e1378ef45458aba1f1df73357fee8df2be9e198f. The original experimental A2 wrapper's mutable HyperA2/FiLMA2 and 100 ms smoothing changes are retained. The stable 2.3.6 version numbers and packaging are not copied over 3.0.0; shared backports and native update indication are adapted to the 3.0 editor.
 
-This branch is experimental and uncompiled. The shared parametric core now includes a single-network mutable A2 path, sample-accurate SIMD delta ramps, and native FiLMA2 Linear/Neural conditioning. Non-A2 HyperWaveNet remains on its generic path. No speedup is claimed without benchmarks. No oversampling or resampling changes.
-
-The full-model numerical parity, realtime safety, and performance tests have not been executed. All changes are experimental. The existing resampling, oversampling and output-level behavior are retained.
-
-The shared parametric core includes opt-in test_a2_simd_layer, test_film_a2_fold and test_film_a2 CMake targets. The latter uses an independent analytical signal for both conditioner types and widths, tests knob/switch encoding and sample-wise ramp partitioning. These targets have not been compiled or run.
+Use NAM_DISABLE_A2_PLANAR=1 before model construction to compare the interleaved fast path, or NAM_DISABLE_A2_TURBO=1 to disable the A2 turbo optimization. The core-level tests passed on prior supported builds; this combined plugin must pass its own native builds and integration checks. No plugin performance result is claimed yet.

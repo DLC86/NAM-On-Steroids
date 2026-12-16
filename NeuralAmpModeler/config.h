@@ -2,6 +2,8 @@
 #define PLUG_MFR "The Tone Scientist"
 #define PLUG_VERSION_HEX 0x00030000
 #define PLUG_VERSION_STR "3.0.0"
+#define NAM_GITHUB_REPO "DLC86/NAM-On-Steroids"
+#define NAM_GITHUB_URL "https://github.com/" NAM_GITHUB_REPO
 #define PLUG_UNIQUE_ID '1YEo'
 #define PLUG_MFR_ID 'TTSc'
 #define PLUG_URL_STR "https://github.com/sdatkinson/NeuralAmpModelerPlugin"

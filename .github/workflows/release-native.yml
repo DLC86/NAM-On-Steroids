@@ -7,6 +7,7 @@ on:
       - "v*"
     branches:
       - "release/v*"
+      - "feature/v3.0.0-a2-simd-turbo"
 
 concurrency:
   group: native-build-${{ github.ref }}-${{ github.sha }}
@@ -42,6 +43,13 @@ jobs:
       uses: actions/checkout@v6
       with:
         submodules: recursive
+
+    - name: Verify native planar kernels
+      if: matrix.os != 'windows-2022' && matrix.linux_arch != 'i386'
+      shell: bash
+      run: |
+        c++ -std=c++17 -O3 NeuralAmpModelerCore/tools/test/test_a2_planar.cpp -o "${RUNNER_TEMP}/a2_planar"
+        "${RUNNER_TEMP}/a2_planar"
 
     - name: Get VST3 SDK
       run: |
@@ -164,7 +172,7 @@ jobs:
 
   draft_release:
     name: Save draft release
-    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/v') || github.ref == 'refs/heads/feature/v3.0.0-a2-simd-turbo'
     needs: build
     concurrency:
       group: native-draft-${{ github.ref }}
@@ -182,7 +190,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_REF: ${{ github.ref_name }}
+        if: github.ref != 'refs/heads/feature/v3.0.0-a2-simd-turbo'
         run: |
+          set -euo pipefail
           if [[ "$RELEASE_REF" == release/* ]]; then
             tip="$(git ls-remote origin "refs/heads/$RELEASE_REF" | cut -f1)"
             if [[ "$tip" != "$GITHUB_SHA" ]]; then
@@ -206,3 +216,56 @@ jobs:
               --title "NAM On Steroids $version" --notes-file "$PROJECT_DIR/installer/changelog.txt"
           fi
           test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+
+      - name: Replace the seven assets of the existing 3.0.0 draft
+        if: github.ref == 'refs/heads/feature/v3.0.0-a2-simd-turbo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          grep -q '^#define PLUG_VERSION_STR "3.0.0"$' NeuralAmpModeler/config.h
+          endpoint="repos/$GITHUB_REPOSITORY/releases/445682251"
+          gh api "$endpoint" >release.json
+          jq -e '.id == 445682251 and .draft == true and (.tag_name == "v3.0.0" or (.tag_name | startswith("untagged-")))' release.json
+          names=(
+            NAM-On-Steroids-v3.0.0-linux-amd64.deb
+            NAM-On-Steroids-v3.0.0-linux-i386.deb
+            NAM.On.Steroids-v3.0.0-mac-dSYMs.zip
+            NAM.On.Steroids-v3.0.0-mac.dmg
+            NAM.On.Steroids-v3.0.0-win-pdbs.zip
+            NAM.On.Steroids-v3.0.0-win-Setup.exe
+            NAM.On.Steroids-v3.0.0-win.zip
+          )
+          # Validate every file before changing the existing draft.
+          for name in "${names[@]}"; do
+            test -s "packages/$name"
+            case "$name" in
+              *.zip) python3 -m zipfile -t "packages/$name" ;;
+              *.deb) dpkg-deb --info "packages/$name" >/dev/null ;;
+            esac
+          done
+          gh api "$endpoint/assets?per_page=100" >old-assets.json
+          # Replace the exact asset names, leave unrelated files untouched.
+          for name in "${names[@]}"; do
+            existing=$(jq -r --arg name "$name" '.[] | select(.name == $name) | .id' old-assets.json)
+            if [ -n "$existing" ]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$existing" --silent
+            fi
+            encoded=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1],safe=""))' "$name")
+            curl --fail-with-body --silent --show-error \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@packages/$name" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/445682251/assets?name=$encoded" >uploaded.json
+            size=$(stat -c '%s' "packages/$name")
+            jq -e --arg name "$name" --argjson size "$size" '.name == $name and .state == "uploaded" and .size == $size' uploaded.json
+          done
+          gh api --method PATCH "$endpoint" -f tag_name=v3.0.0 -f target_commitish="$GITHUB_SHA" -F draft=true >release.json
+          jq -e --arg sha "$GITHUB_SHA" '.draft == true and .target_commitish == $sha' release.json
+          gh api "$endpoint/assets?per_page=100" >assets.json
+          for name in "${names[@]}"; do
+            size=$(stat -c '%s' "packages/$name")
+            jq -e --arg name "$name" --argjson size "$size" 'any(.[]; .name == $name and .state == "uploaded" and .size == $size)' assets.json
+          done

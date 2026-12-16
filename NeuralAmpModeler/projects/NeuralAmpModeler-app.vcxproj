@@ -439,6 +439,18 @@
       <PreprocessorDefinitions>nam=pnamcore;tanh_bak=pnam_tanh_bak;sigmoid_bak=pnam_sigmoid_bak;silu_bak=pnam_silu_bak;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ObjectFileName>$(IntDir)pnam_%(Filename).obj</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\ParametricCore\NAM\nam_file.cpp">
+      <PreprocessorDefinitions>nam=pnamcore;tanh_bak=pnam_tanh_bak;sigmoid_bak=pnam_sigmoid_bak;silu_bak=pnam_silu_bak;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)pnam_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\ParametricCore\NAM\wav.cpp">
+      <PreprocessorDefinitions>nam=pnamcore;tanh_bak=pnam_tanh_bak;sigmoid_bak=pnam_sigmoid_bak;silu_bak=pnam_silu_bak;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)pnam_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\ParametricCore\NAM\sequential.cpp">
+      <PreprocessorDefinitions>nam=pnamcore;tanh_bak=pnam_tanh_bak;sigmoid_bak=pnam_sigmoid_bak;silu_bak=pnam_silu_bak;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ObjectFileName>$(IntDir)pnam_%(Filename).obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\ParametricCore\NAM\hypernet.cpp">
       <PreprocessorDefinitions>nam=pnamcore;tanh_bak=pnam_tanh_bak;sigmoid_bak=pnam_sigmoid_bak;silu_bak=pnam_silu_bak;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ObjectFileName>$(IntDir)pnam_%(Filename).obj</ObjectFileName>
@@ -499,6 +511,18 @@
       <ObjectFileName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)%(RelativeDir)</ObjectFileName>
     </ClCompile>
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\get_dsp.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\concat_lstm.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\hypernet.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\linear.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\parametric_control.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\parametric_version.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wavenet\concat_wavenet.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wavenet\hyperwavenet.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\nam_file.cpp" />
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\wav.cpp">
+      <ObjectFileName>$(IntDir)nam_core_%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\sequential.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\lstm.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\ring_buffer.cpp" />
     <ClCompile Include="..\..\NeuralAmpModelerCore\NAM\util.cpp" />

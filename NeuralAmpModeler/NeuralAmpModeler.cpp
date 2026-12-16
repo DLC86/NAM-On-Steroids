@@ -1390,7 +1390,7 @@ void NeuralAmpModeler::ProcessBlock(iplug::sample** inputs, iplug::sample** outp
   }
 
 
-const size_t numChannelsConnectedIn = std::max((size_t)NInChansConnected(), kNumChannelsMono);
+  const size_t numChannelsConnectedIn = static_cast<size_t>(NInChansConnected());
   const size_t numChannelsConnectedOut = std::max((size_t)NOutChansConnected(), kNumChannelsMono);
   const size_t numChannelsAvailableIn = std::max(
     numChannelsConnectedIn, std::min((size_t)MaxNChannels(ERoute::kInput), (size_t)kNumChannelsStereo));
@@ -1754,7 +1754,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
 {
 #if defined(_WIN32)
   constexpr const char* kUserAgent = "NAM On Steroids Update Check";
-  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest";
+  constexpr const char* kLatestReleaseUrl = "https://api.github.com/repos/" NAM_GITHUB_REPO "/releases/latest";
   constexpr const char* kHeaders = "Accept: application/vnd.github+json\r\n"
                                    "User-Agent: NAM On Steroids Update Check\r\n";
 
@@ -1795,7 +1795,7 @@ std::string NeuralAmpModeler::_FetchLatestStableReleaseTag()
     "/usr/bin/curl -LfsS --connect-timeout 3 --max-time 5 "
     "-H 'Accept: application/vnd.github+json' "
     "-H 'User-Agent: NAM On Steroids Update Check' "
-    "'https://api.github.com/repos/DLC86/NAM-Oversampler/releases/latest'";
+    "'https://api.github.com/repos/" NAM_GITHUB_REPO "/releases/latest'";
 
   FILE* pipe = popen(kLatestReleaseCommand, "r");
   if (pipe == nullptr)
@@ -1852,25 +1852,8 @@ void NeuralAmpModeler::_HandleUpdateCheckResult()
     return;
   }
 
-  if (latestTag.empty() || !_IsReleaseVersionNewer(latestTag, PLUG_VERSION_STR) || mUpdateNotificationShown)
-    return;
-
-  mUpdateNotificationShown = true;
-  if (auto* pGraphics = GetUI())
-  {
-    WDL_String message;
-    message.SetFormatted(512,
-                         "A newer stable release of NAM On Steroids is available.\n\nCurrent version: %s\nLatest "
-                         "stable release: %s\n\nOpen the GitHub release page?",
-                         PLUG_VERSION_STR, latestTag.c_str());
-    pGraphics->ShowMessageBox(message.Get(), "Update available", kMB_YESNO, [this](EMsgBoxResult result) {
-      if (result == kYES)
-      {
-        if (auto* ui = GetUI())
-          ui->OpenURL("https://github.com/DLC86/NAM-Oversampler/releases/latest");
-      }
-    });
-  }
+  if (!latestTag.empty() && _IsReleaseVersionNewer(latestTag, PLUG_VERSION_STR))
+    mUpdateAvailableSince = std::chrono::steady_clock::now();
 #endif
 }
 
@@ -2079,14 +2062,22 @@ bool NeuralAmpModeler::SerializeState(IByteChunk& chunk) const
   chunk.PutStr(version.Get());
   // Model directory (don't serialize the model itself; we'll just load it again
   // when we unserialize)
-  chunk.PutStr(mNAMPath.Get());
-  chunk.PutStr(mIRPath.Get());
+  WDL_String namPath, namRightPath, irPath, irRightPath;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    namPath = mNAMPath;
+    namRightPath = mNAMRightPath;
+    irPath = mIRPath;
+    irRightPath = mIRRightPath;
+  }
+  chunk.PutStr(namPath.Get());
+  chunk.PutStr(irPath.Get());
   const bool paramsSerialized = SerializeParams(chunk);
   if (paramsSerialized)
   {
     // Right-channel paths (new in 2.3.0)
-    chunk.PutStr(mNAMRightPath.Get());
-    chunk.PutStr(mIRRightPath.Get());
+    chunk.PutStr(namRightPath.Get());
+    chunk.PutStr(irRightPath.Get());
     const std::string toneStackComponentState = _SerializeToneStackComponentState();
     chunk.PutStr(toneStackComponentState.c_str());
     const std::string internalPresetState = _SerializeInternalPresetState();
@@ -2121,42 +2112,53 @@ void NeuralAmpModeler::OnUIOpen()
   Plugin::OnUIOpen();
   _ApplyThemeColorToUI(true);
 
-  if (mNAMPath.GetLength())
+  WDL_String namPath, namRightPath, irPath, irRightPath;
+  bool hasModel, hasModelRight, hasIR, hasIRRight;
   {
-    SendControlMsgFromDelegate(kCtrlTagModelFileBrowser, kMsgTagLoadedModel, mNAMPath.GetLength() + 1, mNAMPath.Get());
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    namPath = mNAMPath;
+    hasModel = mModel != nullptr || mStagedModel != nullptr;
+    namRightPath = mNAMRightPath;
+    hasModelRight = mModelRight != nullptr || mStagedModelRight != nullptr;
+    irPath = mIRPath;
+    hasIR = mIR != nullptr || mStagedIR != nullptr;
+    irRightPath = mIRRightPath;
+    hasIRRight = mIRRight != nullptr || mStagedIRRight != nullptr;
+  }
+
+  if (namPath.GetLength())
+  {
+    SendControlMsgFromDelegate(kCtrlTagModelFileBrowser, kMsgTagLoadedModel, namPath.GetLength() + 1, namPath.Get());
     // If it's not loaded yet, then mark as failed.
     // If it's yet to be loaded, then the completion handler will set us straight once it runs.
-    if (mModel == nullptr && mStagedModel == nullptr)
+    if (!hasModel)
       SendControlMsgFromDelegate(kCtrlTagModelFileBrowser, kMsgTagLoadFailed);
   }
 
-  if (mNAMRightPath.GetLength())
+  if (namRightPath.GetLength())
   {
-    SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadedModelRight, mNAMRightPath.GetLength() + 1, mNAMRightPath.Get());
-    if (mModelRight == nullptr && mStagedModelRight == nullptr)
+    SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadedModelRight, namRightPath.GetLength() + 1, namRightPath.Get());
+    if (!hasModelRight)
       SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadFailed);
   }
 
-  if (mIRPath.GetLength())
+  if (irPath.GetLength())
   {
-    SendControlMsgFromDelegate(kCtrlTagIRFileBrowser, kMsgTagLoadedIR, mIRPath.GetLength() + 1, mIRPath.Get());
-    if (mIR == nullptr && mStagedIR == nullptr)
+    SendControlMsgFromDelegate(kCtrlTagIRFileBrowser, kMsgTagLoadedIR, irPath.GetLength() + 1, irPath.Get());
+    if (!hasIR)
       SendControlMsgFromDelegate(kCtrlTagIRFileBrowser, kMsgTagLoadFailed);
   }
 
-  if (mIRRightPath.GetLength())
+  if (irRightPath.GetLength())
   {
-    SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadedIRRight, mIRRightPath.GetLength() + 1, mIRRightPath.Get());
-    if (mIRRight == nullptr && mStagedIRRight == nullptr)
+    SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadedIRRight, irRightPath.GetLength() + 1, irRightPath.Get());
+    if (!hasIRRight)
       SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadFailed);
   }
 
   _UpdateLinkAndBrowserAvailability();
 
-  if (mModel != nullptr)
-  {
-    _UpdateControlsFromModel();
-  }
+  _UpdateControlsFromModel();
 #endif
 }
 
@@ -2447,15 +2449,15 @@ bool NeuralAmpModeler::OnMessage(int msgTag, int ctrlTag, int dataSize, const vo
         std::lock_guard<std::mutex> lock(mDSPStagingMutex);
         mStagedModel.reset();
         mStagedModelPath.clear();
+        ++mModelLoadRevision;
+        mStagedModelRight.reset();
+        mStagedModelRightPath.clear();
         mNAMPath.Set("");
+        mNAMRightPath.Set("");
         mShouldRemoveModel = true;
       }
       if (GetParam(kNAMLink)->Bool() || !_IsStereoRequested())
       {
-        mNAMRightPath.Set("");
-        std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-        mStagedModelRight = nullptr;
-        mStagedModelRightPath.clear();
 #if PLUG_HAS_UI
         SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadedModelRight, 0, "");
 #endif
@@ -2467,10 +2469,12 @@ bool NeuralAmpModeler::OnMessage(int msgTag, int ctrlTag, int dataSize, const vo
         std::lock_guard<std::mutex> lock(mEffectsMutex);
         mPrimaryModelControls[1].reset();
       }
-      mNAMRightPath.Set("");
       {
         std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-        mStagedModelRight = nullptr;
+        ++mModelLoadRevision;
+        mNAMRightPath.Set("");
+        mShouldRemoveModelRight = true;
+        mStagedModelRight.reset();
         mStagedModelRightPath.clear();
       }
 #if PLUG_HAS_UI
@@ -2483,15 +2487,18 @@ bool NeuralAmpModeler::OnMessage(int msgTag, int ctrlTag, int dataSize, const vo
         std::lock_guard<std::mutex> lock(mDSPStagingMutex);
         mStagedIR.reset();
         mStagedIRPath.clear();
+        ++mIRLoadRevision;
+        mStagedIRRight.reset();
+        mStagedIRRightPath.clear();
         mIRPath.Set("");
         mShouldRemoveIR = true;
       }
       if (GetParam(kIRLink)->Bool() || !_IsStereoRequested())
       {
-        mIRRightPath.Set("");
-        std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-        mStagedIRRight = nullptr;
-        mStagedIRRightPath.clear();
+        {
+          std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+          mIRRightPath.Set("");
+        }
 #if PLUG_HAS_UI
         SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadedIRRight, 0, "");
 #endif
@@ -2499,10 +2506,12 @@ bool NeuralAmpModeler::OnMessage(int msgTag, int ctrlTag, int dataSize, const vo
       _MarkCurrentInternalPresetDirty();
       return true;
     case kMsgTagClearIRRight:
-      mIRRightPath.Set("");
       {
         std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-        mStagedIRRight = nullptr;
+        ++mIRLoadRevision;
+        mIRRightPath.Set("");
+        mShouldRemoveIRRight = true;
+        mStagedIRRight.reset();
         mStagedIRRightPath.clear();
       }
 #if PLUG_HAS_UI
@@ -2552,6 +2561,20 @@ void NeuralAmpModeler::_ApplyDSPStaging()
 {
   std::lock_guard<std::mutex> lock(mDSPStagingMutex);
 
+  if (mShouldRemoveModelRight)
+  {
+    mModelRight.reset();
+    mLiveModelRightPath.clear();
+    mShouldRemoveModelRight = false;
+    mAppliedOversamplingFactor = 0;
+  }
+  if (mShouldRemoveIRRight)
+  {
+    mIRRight.reset();
+    mLiveIRRightPath.clear();
+    mShouldRemoveIRRight = false;
+  }
+
   // Remove marked modules
   if (mShouldRemoveModel && mStagedModel == nullptr)
   {
@@ -2565,8 +2588,6 @@ void NeuralAmpModeler::_ApplyDSPStaging()
     mStagedBranchLoudness.clear();
     mLoadedRootLoudness.reset();
     mStagedRootLoudness.reset();
-    mNAMPath.Set("");
-    mNAMRightPath.Set("");
     mShouldRemoveModel = false;
     mModelCleared = true;
     _UpdateLatency();
@@ -2584,7 +2605,6 @@ void NeuralAmpModeler::_ApplyDSPStaging()
     mIRRight = nullptr;
     mLiveIRPath.clear();
     mLiveIRRightPath.clear();
-    mIRPath.Set("");
     mShouldRemoveIR = false;
   }
   else if (mShouldRemoveIR && mStagedIR != nullptr)
@@ -3248,11 +3268,10 @@ bool NeuralAmpModeler::_NeedsStereoModelRestageForPath(const std::string& modelP
 
   const bool stereoRequested = _IsStereoRequested();
   const bool linkNAM = GetParam(kNAMLink)->Bool();
+  std::lock_guard<std::mutex> lock(mDSPStagingMutex);
   const std::string expectedRightPath = (stereoRequested && !linkNAM && CStringHasContents(mNAMRightPath.Get()))
                                           ? mNAMRightPath.Get()
                                           : modelPath;
-
-  std::lock_guard<std::mutex> lock(mDSPStagingMutex);
 
   if (modelPath != mNAMPath.Get())
     return true;
@@ -3288,11 +3307,10 @@ bool NeuralAmpModeler::_NeedsStereoIRRestageForPath(const std::string& irPath)
   const bool stereoRequested = _IsStereoRequested();
   const bool irEnabled = GetParam(kIRToggle)->Value();
   const bool linkIR = GetParam(kIRLink)->Bool();
+  std::lock_guard<std::mutex> lock(mDSPStagingMutex);
   const std::string expectedRightPath = (stereoRequested && !linkIR && CStringHasContents(mIRRightPath.Get()))
                                           ? mIRRightPath.Get()
                                           : irPath;
-
-  std::lock_guard<std::mutex> lock(mDSPStagingMutex);
 
   if (irPath != mIRPath.Get())
     return true;
@@ -3320,9 +3338,17 @@ bool NeuralAmpModeler::_NeedsStereoIRRestageForPath(const std::string& irPath)
   return false;
 }
 
-std::string NeuralAmpModeler::_StageModel(const WDL_String& modelPath)
+std::string NeuralAmpModeler::_StageModel(const WDL_String& requestedPath)
 {
-  WDL_String previousNAMPath = mNAMPath;
+  WDL_String modelPath;
+  WDL_String rightPath;
+  uint64_t revision;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    revision = ++mModelLoadRevision;
+    modelPath = requestedPath;
+    rightPath = mNAMRightPath;
+  }
   try
   {
     nam::dspData returnedConfig;
@@ -3340,20 +3366,20 @@ std::string NeuralAmpModeler::_StageModel(const WDL_String& modelPath)
 
     if (isStereo)
     {
-      if (linkNAM || !CStringHasContents(mNAMRightPath.Get()))
+      if (linkNAM || !CStringHasContents(rightPath.Get()))
       {
         controls[1] = controls[0];
         stagedModelRight = _CreateModel(modelPath, nullptr, &controls[1]);
-        mNAMRightPath = modelPath;
+        rightPath = modelPath;
       }
       else
       {
-        stagedModelRight = _CreateModel(mNAMRightPath, nullptr, &controls[1]);
+        stagedModelRight = _CreateModel(rightPath, nullptr, &controls[1]);
       }
     }
     else
     {
-      mNAMRightPath = modelPath;
+      rightPath = modelPath;
       controls[1] = controls[0];
     }
 
@@ -3429,14 +3455,15 @@ std::string NeuralAmpModeler::_StageModel(const WDL_String& modelPath)
         stagedModelRight->SetOutputLevel(returnLevel);
     }
 
-    {
-      std::lock_guard<std::mutex> lock(mEffectsMutex);
-      mPrimaryModelControls = std::move(controls);
-      mPrimaryHasModelSize.store(stagedModel->GetSlimmableModel() != nullptr);
-    }
     WDL_String loadedNAMPath;
     {
-      std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+      std::scoped_lock lock(mDSPStagingMutex, mEffectsMutex);
+      if (revision != mModelLoadRevision)
+        return "";
+      mPrimaryModelControls = std::move(controls);
+      mPrimaryHasModelSize.store(stagedModel->GetSlimmableModel() != nullptr);
+      mNAMRightPath = rightPath;
+      mShouldRemoveModelRight = false;
       mStagedModel = std::move(stagedModel);
       mStagedModelRight = std::move(stagedModelRight);
       mStagedModelPath = modelPath.Get();
@@ -3485,21 +3512,18 @@ std::string NeuralAmpModeler::_StageModel(const WDL_String& modelPath)
                                loadedNAMPath.Get());
     if (linkNAM || !isStereo)
     {
-      SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadedModelRight, mNAMRightPath.GetLength() ? mNAMRightPath.GetLength() + 1 : 0, mNAMRightPath.Get());
+      SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadedModelRight, rightPath.GetLength() ? rightPath.GetLength() + 1 : 0, rightPath.Get());
     }
   }
   catch (const std::exception& e)
   {
-    SendControlMsgFromDelegate(kCtrlTagModelFileBrowser, kMsgTagLoadFailed);
 
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-      mStagedModel = nullptr;
-      mStagedModelRight = nullptr;
-      mStagedModelPath.clear();
-      mStagedModelRightPath.clear();
-      mNAMPath = previousNAMPath;
+      if (revision != mModelLoadRevision)
+        return "";
     }
+    SendControlMsgFromDelegate(kCtrlTagModelFileBrowser, kMsgTagLoadFailed);
     std::cerr << "Failed to read DSP module" << std::endl;
     std::cerr << e.what() << std::endl;
     return e.what();
@@ -3507,9 +3531,15 @@ std::string NeuralAmpModeler::_StageModel(const WDL_String& modelPath)
   return "";
 }
 
-std::string NeuralAmpModeler::_StageModelRight(const WDL_String& modelPath)
+std::string NeuralAmpModeler::_StageModelRight(const WDL_String& requestedPath)
 {
-  WDL_String previousNAMRightPath = mNAMRightPath;
+  WDL_String modelPath;
+  uint64_t revision;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    revision = ++mModelLoadRevision;
+    modelPath = requestedPath;
+  }
   try
   {
     nam::dspData returnedConfig;
@@ -3519,14 +3549,13 @@ std::string NeuralAmpModeler::_StageModelRight(const WDL_String& modelPath)
       controls = mPrimaryModelControls[1];
     }
     auto stagedModelRight = _CreateModel(modelPath, &returnedConfig, &controls);
-    {
-      std::lock_guard<std::mutex> lock(mEffectsMutex);
-      mPrimaryModelControls[1] = std::move(controls);
-    }
-
     WDL_String loadedNAMRightPath;
     {
-      std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+      std::scoped_lock lock(mDSPStagingMutex, mEffectsMutex);
+      if (revision != mModelLoadRevision)
+        return "";
+      mPrimaryModelControls[1] = std::move(controls);
+      mShouldRemoveModelRight = false;
       mStagedModelRight = std::move(stagedModelRight);
       mStagedModelRightPath = modelPath.Get();
       mNAMRightPath = modelPath;
@@ -3534,7 +3563,8 @@ std::string NeuralAmpModeler::_StageModelRight(const WDL_String& modelPath)
     }
 
     std::string gearType = "";
-    if (returnedConfig.metadata.contains("gear_type"))
+    if (returnedConfig.metadata.is_object() && returnedConfig.metadata.contains("gear_type") &&
+        returnedConfig.metadata["gear_type"].is_string())
     {
       gearType = returnedConfig.metadata["gear_type"].get<std::string>();
       std::transform(gearType.begin(), gearType.end(), gearType.begin(), ::tolower);
@@ -3579,14 +3609,13 @@ std::string NeuralAmpModeler::_StageModelRight(const WDL_String& modelPath)
   }
   catch (const std::exception& e)
   {
-    SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadFailed);
 
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-      mStagedModelRight = nullptr;
-      mStagedModelRightPath.clear();
-      mNAMRightPath = previousNAMRightPath;
+      if (revision != mModelLoadRevision)
+        return "";
     }
+    SendControlMsgFromDelegate(kCtrlTagModelRightFileBrowser, kMsgTagLoadFailed);
     std::cerr << "Failed to read Right DSP module" << std::endl;
     std::cerr << e.what() << std::endl;
     return e.what();
@@ -3594,9 +3623,17 @@ std::string NeuralAmpModeler::_StageModelRight(const WDL_String& modelPath)
   return "";
 }
 
-dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
+dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& requestedPath)
 {
-  WDL_String previousIRPath = mIRPath;
+  WDL_String irPath;
+  WDL_String rightPath;
+  uint64_t revision;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    revision = ++mIRLoadRevision;
+    irPath = requestedPath;
+    rightPath = mIRRightPath;
+  }
   const double sampleRate = GetSampleRate();
   dsp::wav::LoadReturnCode wavState = dsp::wav::LoadReturnCode::ERROR_OTHER;
   std::unique_ptr<dsp::ImpulseResponse> stagedIR;
@@ -3607,20 +3644,19 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
 
   try
   {
-    auto irPathU8 = std::filesystem::u8path(irPath.Get());
-    stagedIR = std::make_unique<dsp::ImpulseResponse>(irPathU8.string().c_str(), sampleRate);
+    stagedIR = std::make_unique<dsp::ImpulseResponse>(irPath.Get(), sampleRate);
     wavState = stagedIR->GetWavState();
     if (wavState == dsp::wav::LoadReturnCode::SUCCESS)
     {
-      if (linkIR || !isStereo || !CStringHasContents(mIRRightPath.Get()))
+      if (linkIR || !isStereo || !CStringHasContents(rightPath.Get()))
       {
         stagedIRRight = std::make_unique<dsp::ImpulseResponse>(stagedIR->GetData(), sampleRate);
-        mIRRightPath = irPath;
+        rightPath = irPath;
       }
       else
       {
-        auto irRightPathU8 = std::filesystem::u8path(mIRRightPath.Get());
-        stagedIRRight = std::make_unique<dsp::ImpulseResponse>(irRightPathU8.string().c_str(), sampleRate);
+        stagedIRRight = std::make_unique<dsp::ImpulseResponse>(rightPath.Get(), sampleRate);
+        wavState = stagedIRRight->GetWavState();
       }
     }
   }
@@ -3636,6 +3672,10 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
     WDL_String loadedIRPath;
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+      if (revision != mIRLoadRevision)
+        return wavState;
+      mIRRightPath = rightPath;
+      mShouldRemoveIRRight = false;
       mStagedIR = std::move(stagedIR);
       mStagedIRRight = std::move(stagedIRRight);
       mStagedIRPath = irPath.Get();
@@ -3648,18 +3688,15 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
     SendControlMsgFromDelegate(kCtrlTagIRFileBrowser, kMsgTagLoadedIR, loadedIRPath.GetLength() ? loadedIRPath.GetLength() + 1 : 0, loadedIRPath.Get());
     if (linkIR || !isStereo)
     {
-      SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadedIRRight, mIRRightPath.GetLength() ? mIRRightPath.GetLength() + 1 : 0, mIRRightPath.Get());
+      SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadedIRRight, rightPath.GetLength() ? rightPath.GetLength() + 1 : 0, rightPath.Get());
     }
   }
   else
   {
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-      mStagedIR = nullptr;
-      mStagedIRRight = nullptr;
-      mStagedIRPath.clear();
-      mStagedIRRightPath.clear();
-      mIRPath = previousIRPath;
+      if (revision != mIRLoadRevision)
+        return wavState;
     }
     SendControlMsgFromDelegate(kCtrlTagIRFileBrowser, kMsgTagLoadFailed);
   }
@@ -3667,16 +3704,21 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIR(const WDL_String& irPath)
   return wavState;
 }
 
-dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIRRight(const WDL_String& irPath)
+dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIRRight(const WDL_String& requestedPath)
 {
-  WDL_String previousIRRightPath = mIRRightPath;
+  WDL_String irPath;
+  uint64_t revision;
+  {
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    revision = ++mIRLoadRevision;
+    irPath = requestedPath;
+  }
   const double sampleRate = GetSampleRate();
   dsp::wav::LoadReturnCode wavState = dsp::wav::LoadReturnCode::ERROR_OTHER;
   std::unique_ptr<dsp::ImpulseResponse> stagedIRRight;
   try
   {
-    auto irPathU8 = std::filesystem::u8path(irPath.Get());
-    stagedIRRight = std::make_unique<dsp::ImpulseResponse>(irPathU8.string().c_str(), sampleRate);
+    stagedIRRight = std::make_unique<dsp::ImpulseResponse>(irPath.Get(), sampleRate);
     wavState = stagedIRRight->GetWavState();
   }
   catch (std::runtime_error& e)
@@ -3691,6 +3733,9 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIRRight(const WDL_String& irPat
     WDL_String loadedIRRightPath;
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+      if (revision != mIRLoadRevision)
+        return wavState;
+      mShouldRemoveIRRight = false;
       mStagedIRRight = std::move(stagedIRRight);
       mStagedIRRightPath = irPath.Get();
       mIRRightPath = irPath;
@@ -3703,9 +3748,8 @@ dsp::wav::LoadReturnCode NeuralAmpModeler::_StageIRRight(const WDL_String& irPat
   {
     {
       std::lock_guard<std::mutex> lock(mDSPStagingMutex);
-      mStagedIRRight = nullptr;
-      mStagedIRRightPath.clear();
-      mIRRightPath = previousIRRightPath;
+      if (revision != mIRLoadRevision)
+        return wavState;
     }
     SendControlMsgFromDelegate(kCtrlTagIRRightFileBrowser, kMsgTagLoadFailed);
   }
@@ -3806,6 +3850,13 @@ void NeuralAmpModeler::_ProcessInput(iplug::sample** inputs, const size_t nFrame
     std::stringstream ss;
     ss << "Expected mono or stereo output, but " << nChansOut << " output channels are requested!";
     throw std::runtime_error(ss.str());
+  }
+
+  if (nChansIn == 0)
+  {
+    for (size_t channel = 0; channel < nChansOut; ++channel)
+      std::fill_n(mInputArray[channel].data(), nFrames, 0.0);
+    return;
   }
 
   const bool linkNAM = GetParam(kNAMLink)->Bool();
@@ -4089,43 +4140,47 @@ void NeuralAmpModeler::_ProcessOutput(iplug::sample** inputs, iplug::sample** ou
 void NeuralAmpModeler::_UpdateControlsFromModel()
 {
 #if PLUG_HAS_UI
-  if (mModel == nullptr)
+  ModelInfo modelInfo;
+  std::string gearType;
+  bool hasLoudness;
   {
-    return;
-  }
-  if (auto* pGraphics = GetUI())
-  {
-    ModelInfo modelInfo;
+    std::lock_guard<std::mutex> lock(mDSPStagingMutex);
+    if (!mModel)
+      return;
     modelInfo.sampleRate.known = true;
     modelInfo.sampleRate.value = mModel->GetEncapsulatedSampleRate();
     modelInfo.inputCalibrationLevel.known = mModel->HasInputLevel();
-    modelInfo.inputCalibrationLevel.value = mModel->HasInputLevel() ? mModel->GetInputLevel() : 0.0;
+    modelInfo.inputCalibrationLevel.value = modelInfo.inputCalibrationLevel.known ? mModel->GetInputLevel() : 0.0;
     modelInfo.outputCalibrationLevel.known = mModel->HasOutputLevel();
-    modelInfo.outputCalibrationLevel.value = mModel->HasOutputLevel() ? mModel->GetOutputLevel() : 0.0;
-
+    modelInfo.outputCalibrationLevel.value = modelInfo.outputCalibrationLevel.known ? mModel->GetOutputLevel() : 0.0;
+    gearType = mLoadedGearType;
+    hasLoudness = _GetEffectiveModelLoudness().has_value();
+  }
+  if (auto* pGraphics = GetUI())
+  {
     if (auto* settingsBox = pGraphics->GetControlWithTag(kCtrlTagSettingsBox))
       static_cast<NAMSettingsPageControl*>(settingsBox)->SetModelInfo(modelInfo);
 
-    const bool disableInputCalibrationControls = !mModel->HasInputLevel();
+    const bool disableInputCalibrationControls = !modelInfo.inputCalibrationLevel.known;
     if (auto* p = pGraphics->GetControlWithTag(kCtrlTagCalibrateInput))
       p->SetDisabled(disableInputCalibrationControls);
     if (auto* p = pGraphics->GetControlWithTag(kCtrlTagInputCalibrationLevel))
       p->SetDisabled(disableInputCalibrationControls);
     if (auto* c = static_cast<OutputModeControl*>(pGraphics->GetControlWithTag(kCtrlTagOutputMode)))
     {
-      c->SetNormalizedDisable(!_GetEffectiveModelLoudness().has_value());
-      c->SetCalibratedDisable(!mModel->HasOutputLevel());
+      c->SetNormalizedDisable(!hasLoudness);
+      c->SetCalibratedDisable(!modelInfo.outputCalibrationLevel.known);
 
       std::string resolvedMode = "Calibrated";
-      if (!mLoadedGearType.empty())
+      if (!gearType.empty())
       {
-        if (mLoadedGearType == "amp" || mLoadedGearType == "pedal_amp" ||
-            mLoadedGearType == "amp_cab" || mLoadedGearType == "amp_pedal_cab")
+        if (gearType == "amp" || gearType == "pedal_amp" ||
+            gearType == "amp_cab" || gearType == "amp_pedal_cab")
         {
           resolvedMode = "Normalized";
         }
-        else if (mLoadedGearType == "pedal" || mLoadedGearType == "preamp" ||
-                 mLoadedGearType == "studio")
+        else if (gearType == "pedal" || gearType == "preamp" ||
+                 gearType == "studio")
         {
           resolvedMode = "Calibrated";
         }

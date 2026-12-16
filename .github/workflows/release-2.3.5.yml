@@ -1,0 +1,235 @@
+name: Build and draft 2.3.5
+
+# One-time release from main. The path filter prevents ordinary pushes
+# from starting this release again; retain manual rerun support.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-2.3.5.yml']
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Reuse validated artifacts from an earlier 2.3.5 workflow run
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nam-on-steroids-draft-2-3-5
+  cancel-in-progress: false
+
+env:
+  PROJECT_DIR: NeuralAmpModeler
+  ARTIFACT_NAME: NAM On Steroids
+
+jobs:
+  build:
+    # The push fixing the upload reuses the already validated 2.3.5 archives.
+    if: ${{ !inputs.source_run_id && !(github.event.before == 'aacb00ff7da9020282133f2b7c6ef71407015a59') }}
+    name: Build
+    permissions:
+      contents: read
+    runs-on: ${{matrix.os}}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022, ubuntu-latest]
+        include:
+          - os: macos-15
+            build_dir: build-mac
+          - os: windows-2022
+            build_dir: build-win
+          - os: ubuntu-latest
+            build_dir: build-linux
+
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+
+    - name: Check standalone A2 SIMD kernel parity
+      if: matrix.os != 'windows-2022'
+      shell: bash
+      run: |
+        c++ -std=c++17 -O2 NeuralAmpModelerCore/tools/test/test_a2_simd_layer.cpp -o "${RUNNER_TEMP}/a2_simd_test"
+        "${RUNNER_TEMP}/a2_simd_test"
+
+    - name: Get VST3 SDK
+      run: |
+        cd iPlug2/Dependencies/IPlug
+        ./download-iplug-sdks.sh
+      shell: bash
+
+    - name: Get Prebuilt Libs
+      run: |
+        cd iPlug2/Dependencies
+        ./download-prebuilt-libs.sh
+      shell: bash
+
+    # Use the same zip distributions as the successful 2.3.4 release.
+    - name: Build macOS
+      if: matrix.os == 'macos-15'
+      working-directory: NeuralAmpModeler/scripts
+      run: ./makedist-mac.sh full zip
+      shell: bash
+
+    - name: Build Linux VST3
+      if: matrix.os == 'ubuntu-latest'
+      working-directory: NeuralAmpModeler/scripts
+      run: bash ./makedist-linux.sh
+      shell: bash
+
+    - name: Add msbuild to PATH (Windows)
+      if: matrix.os == 'windows-2022'
+      uses: microsoft/setup-msbuild@v3
+
+    - name: Setup Python3
+      if: matrix.os == 'windows-2022'
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.x'
+        architecture: 'x64'
+
+    - name: Build Windows
+      if: matrix.os == 'windows-2022'
+      working-directory: NeuralAmpModeler/scripts
+      run: |
+        .\makedist-win.bat full zip
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      shell: pwsh
+
+    - name: Validate distribution archive
+      id: distribution
+      shell: bash
+      env:
+        BUILD_DIR: ${{matrix.build_dir}}
+        EXT: ${{matrix.os}}
+      run: |
+        set -euo pipefail
+        case "$EXT" in
+          windows-2022) pattern='*-win.zip' ;;
+          macos-15) pattern='*-mac.zip' ;;
+          ubuntu-latest) pattern='*-linux-vst3.zip' ;;
+          *) exit 1 ;;
+        esac
+        out="NeuralAmpModeler/$BUILD_DIR/out"
+        ls -la "$out"
+        archive=$(find "$out" -maxdepth 1 -type f -name "$pattern" -print -quit)
+        test -n "$archive"
+        test -s "$archive"
+        python -m zipfile -t "$archive"
+        # Require a nonempty VST3 binary, not just an empty bundle.
+        python -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert any(x.file_size>0 and (x.filename.lower().endswith((".vst3",".so")) or ".vst3/contents/macos/" in x.filename.lower() or ".vst3/contents/x86_64-win/" in x.filename.lower()) for x in z.infolist()), "VST3 binary missing from archive"' "$archive"
+        echo "path=$archive" >> "$GITHUB_OUTPUT"
+        echo "name=$(basename "$archive" | tr ' ' '.')" >> "$GITHUB_OUTPUT"
+
+    - name: Save validated distribution
+      uses: actions/upload-artifact@v7
+      with:
+        name: distribution-${{matrix.os}}
+        path: ${{steps.distribution.outputs.path}}
+        if-no-files-found: error
+
+  upload_release:
+    name: Upload all successful builds to draft
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+    - name: Check out main build commit
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Identify the build that produced the archives
+      id: source
+      shell: bash
+      env:
+        GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        SOURCE_RUN_ID: ${{ inputs.source_run_id || (github.event.before == 'aacb00ff7da9020282133f2b7c6ef71407015a59' && '49127898494' || '') }}
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF" = refs/heads/main
+        sha="$GITHUB_SHA"
+        if [ -n "$SOURCE_RUN_ID" ]; then
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" >source-run.json
+          sha=$(jq -er 'select(.workflow_id == 439665428 and .head_branch == "main" and .status == "completed") | .head_sha' source-run.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
+          git diff --quiet "$sha" "$GITHUB_SHA" -- . ':(exclude).github/workflows/release-2.3.5.yml'
+        fi
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "run_id=$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
+
+    - name: Download validated distributions from this run
+      if: steps.source.outputs.run_id == ''
+      uses: actions/download-artifact@v7
+      with:
+        pattern: distribution-*
+        path: distributions
+
+    - name: Download validated distributions from the earlier run
+      if: steps.source.outputs.run_id != ''
+      uses: actions/download-artifact@v7
+      with:
+        pattern: distribution-*
+        path: distributions
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        run-id: ${{ steps.source.outputs.run_id }}
+
+    - name: Verify draft and upload distributions
+      env:
+        GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+        BUILT_SHA: ${{steps.source.outputs.sha}}
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$GITHUB_REF" = refs/heads/main
+        grep -q '^#define PLUG_VERSION_STR "2.3.5"$' NeuralAmpModeler/config.h
+        endpoint="repos/$GITHUB_REPOSITORY/releases/467798301"
+        gh api "$endpoint" >release.json
+        # GitHub can report its temporary untagged-* identifier for a draft.
+        jq '{id,name,tag_name,draft,target_commitish}' release.json
+        jq -e '.id == 467798301 and .draft == true and .name == "NAM On Steroids v2.3.5" and (.tag_name == "v2.3.5" or (.tag_name | startswith("untagged-")))' release.json
+        old_target=$(jq -er '.target_commitish' release.json)
+        git merge-base --is-ancestor "$old_target" "$BUILT_SHA"
+        # Require one archive for each successful platform before touching the draft.
+        shopt -s nullglob
+        win=(distributions/distribution-windows-2022/*-win.zip)
+        mac=(distributions/distribution-macos-15/*-mac.zip)
+        linux=(distributions/distribution-ubuntu-latest/*-linux-vst3.zip)
+        test "${#win[@]}" -eq 1
+        test "${#mac[@]}" -eq 1
+        test "${#linux[@]}" -eq 1
+        for archive in "${win[0]}" "${mac[0]}" "${linux[0]}"; do
+          python3 -m zipfile -t "$archive"
+        done
+        # Preserve draft state explicitly and use the exact compiled main SHA.
+        if [ "$old_target" != "$BUILT_SHA" ]; then
+          gh api --method PATCH "$endpoint" -f tag_name=v2.3.5 -f target_commitish="$BUILT_SHA" -F draft=true >release.json
+        fi
+        jq -e --arg sha "$BUILT_SHA" '.draft == true and .target_commitish == $sha' release.json
+        for archive in "${win[0]}" "${mac[0]}" "${linux[0]}"; do
+          name=$(basename "$archive" | tr ' ' '.')
+          encoded=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1],safe=""))' "$name")
+          # Replace only this platform's exact archive name if a retry left it in the draft.
+          gh api "$endpoint/assets?per_page=100" >assets.json
+          existing=$(jq -r --arg name "$name" '.[] | select(.name == $name) | .id' assets.json)
+          if [ -n "$existing" ]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$existing" --silent
+          fi
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@$archive" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/467798301/assets?name=$encoded" >uploaded.json
+          jq -e --arg name "$name" '.name == $name and .state == "uploaded" and .size > 0' uploaded.json
+        done
+        gh api "$endpoint" --jq '{draft,target_commitish,assets:[.assets[]|{name,size,state}]}'

@@ -1,5 +1,10 @@
 NAM On Steroids 3.0.0
 
+- Shared planar A2 kernels for both stock and parametric engines (AVX2/FMA, AVX, SSE2, NEON and Cortex-A72/A76), including incremental ring-buffer mirroring.
+- Native FiLMA2 and ParametricSlimmableContainer model loading; 100 ms linear coefficient smoothing where supported.
+- Shared Core 0.7.0 compatibility and upstream model-loading, Unicode IR and standalone input fixes.
+- Non-modal blinking update indicator in the native editor; repository links updated.
+
 - Redesigned editor with a draggable signal chain and a dedicated block inspector.
 - Add, remove, reorder, and bypass Gate, NAM, and Cab blocks.
 - Route a gate's detector from its own input, the chain input, or the output of any preceding block.

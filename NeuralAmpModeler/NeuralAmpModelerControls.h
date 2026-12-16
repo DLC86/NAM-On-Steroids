@@ -1465,7 +1465,9 @@ public:
       bounds,
       [url](IControl* pCaller) {
         WDL_String fullURL(url);
-        pCaller->GetUI()->OpenURL(fullURL.Get());
+        auto* ui = pCaller->GetUI();
+        ui->ReleaseMouseCapture();
+        ui->OpenURL(fullURL.Get());
       },
       globeSVG, true)
   {
@@ -1723,7 +1725,7 @@ public:
             AddPath(path.Get(), "");
             SetupMenu();
             SetSelectedFile(fileName.Get());
-            LoadFileAtCurrentIndex();
+            LoadFileAtCurrentIndex(&fileName, &path);
           }
         });
 #endif
@@ -1786,7 +1788,7 @@ public:
     SetBrowserState(NAMBrowserState::Empty);
   }
 
-  void LoadFileAtCurrentIndex()
+  void LoadFileAtCurrentIndex(const WDL_String* pickedFile = nullptr, const WDL_String* pickedDirectory = nullptr)
   {
     if (mSelectedItemIndex > -1 && mSelectedItemIndex < NItems())
     {
@@ -1794,7 +1796,19 @@ public:
       GetSelectedFile(fileName);
       mFileNameControl->SetLabelAndTooltipEllipsizing(fileName);
       mCompletionHandlerFunc(fileName, path);
+      return;
     }
+
+    if (pickedFile)
+      mFileNameControl->SetLabelAndTooltipEllipsizing(*pickedFile);
+    const std::string label = std::string("(FAILED) ") + mFileNameControl->GetLabelStr();
+    const auto message = pickedDirectory
+      ? std::string("The selected file was not found while scanning ") + pickedDirectory->Get() +
+          ". Check that the host can read the directory, then select the file again."
+      : std::string("The current file selection is invalid. Select the file again.");
+    mFileNameControl->SetLabelStr(label.c_str());
+    mFileNameControl->SetTooltip(message.c_str());
+    SetBrowserState(NAMBrowserState::Empty);
   }
 
   void OnMsgFromDelegate(int msgTag, int dataSize, const void* pData) override
@@ -3125,7 +3139,7 @@ public:
     IRECT verB, authB, gitB, ytB, shopB;
     GetUI()->MeasureText(infoText, oversamplingVersionStr.Get(), verB);
     GetUI()->MeasureText(infoText, "The Tone Scientist", authB);
-    GetUI()->MeasureText(infoText, "https://github.com/DLC86/NAM-Oversampler", gitB);
+    GetUI()->MeasureText(infoText, NAM_GITHUB_URL, gitB);
     GetUI()->MeasureText(infoText, "https://youtube.com/@ToneScientist", ytB);
     GetUI()->MeasureText(infoText, "https://shop.thetonescientist.com", shopB);
 
@@ -3133,8 +3147,8 @@ public:
                          mControlNames.version);
     AddNamedChildControl(new IVLabelControl(infoArea.SubRectVertical(5, 1).GetFromLeft(authB.W()), "The Tone Scientist", infoStyle),
                          mControlNames.author);
-    AddNamedChildControl(new IURLControl(infoArea.SubRectVertical(5, 2).GetFromLeft(gitB.W()), "https://github.com/DLC86/NAM-Oversampler",
-                                         "https://github.com/DLC86/NAM-Oversampler", infoText, COLOR_TRANSPARENT,
+    AddNamedChildControl(new IURLControl(infoArea.SubRectVertical(5, 2).GetFromLeft(gitB.W()), NAM_GITHUB_URL,
+                                         NAM_GITHUB_URL, infoText, COLOR_TRANSPARENT,
                                          PluginColors::HELP_TEXT_MO, PluginColors::HELP_TEXT_CLICKED),
                          mControlNames.github);
     AddNamedChildControl(new IURLControl(infoArea.SubRectVertical(5, 3).GetFromLeft(ytB.W()), "https://youtube.com/@ToneScientist",
