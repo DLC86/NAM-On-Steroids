@@ -262,3 +262,10 @@ For all power-of-two ratios ($2\times, 4\times, 8\times, 16\times, 32\times$), t
 NAM models are typically trained on 48 kHz audio (Nyquist frequency of 24 kHz).
 When running at higher host sample rates (e.g., 96 kHz / 192 kHz) or using oversampling, high frequencies outside the model's natural bandwidth could cause unexpected artifacts.
 The ResamplingContainer automatically adapts its bandwidth filtering (bandwidthSampleRate) to match the model's native sample rate, guaranteeing that out-of-band signals are filtered cleanly before entering the neural network.
+
+## Credits and acknowledgements
+
+- **[Steven Atkinson](https://github.com/sdatkinson)** and the NAM contributors — original Neural Amp Modeler plugin, core and DSP foundations.
+- **[TONE3000](https://github.com/tone-3000)** — the latest planar A2 inference optimizations introduced in version 2.3.6 build on their MIT-licensed [nam-a2-engine](https://github.com/tone-3000/nam-a2-engine), especially the time-lane SIMD kernels and explicit register tiling, adapted to the shared NeuralAmpModelerCore while retaining this fork's oversampling and runtime dispatch.
+
+The original TONE3000 copyright and MIT license are reproduced in the [third-party notices](NeuralAmpModeler/installer/ThirdPartyNotices.txt).
